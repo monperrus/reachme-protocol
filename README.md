@@ -1,38 +1,38 @@
 # reachme-protocol
 
-One machine-readable file, `contact.json`, says how to reach you: which channels, in which order, for what.
+One machine-readable file, `contact.yaml`, says how to reach you: which channels, in which order, for what.
 People and AI agents read it. Single fields in it, such as a mobile number, can be encrypted for the people
 you choose; everything else stays readable.
 
-The file is a [JSContact](https://www.rfc-editor.org/rfc/rfc9553) card with a few extra properties, which start
-with `monperrus.net:`. [`reachme/schema.json`](reachme/schema.json) defines them,
-[`examples/contact.json`](examples/contact.json) shows them. [`docs/index.html`](docs/index.html) explains the
-format to people; GitHub Pages serves it at <https://monperrus.github.io/reachme-protocol/> once the repository is public.
+The file is YAML. Its content is a [JSContact](https://www.rfc-editor.org/rfc/rfc9553) card with a few extra properties,
+which start with `reachme:`. [`reachme/schema.json`](reachme/schema.json) defines them,
+[`examples/contact.yaml`](examples/contact.yaml) shows them. [`docs/index.html`](docs/index.html) explains the format to
+people; GitHub Pages serves it at <https://monperrus.github.io/reachme-protocol/> once the repository is public.
 
 ## Use
 
 ```bash
 pip install -e '.[dev]'
 reachme init-key                     # once: your secret key goes to the keyring, the public one is printed
-                                     # put the public one in the card, as "monperrus.net:ownerKey"
-reachme check contact.json           # silent when valid
-reachme show contact.json            # also --format markdown, --format footer, --json
+                                     # put the public one in the card, as "reachme:ownerKey"
+reachme check contact.yaml           # silent when valid
+reachme show contact.yaml            # also --format markdown, --format footer, --json
 
 # Encrypt one field. The value comes on standard input.
-reachme seal contact.json phones/mobile/number --circle family-friends \
+reachme seal contact.yaml phones/mobile/number --circle family-friends \
   --unlock passkey --unlock telegram --hint "Ask me in our chat" --routes routes.json
 
 reachme code age1...                 # the digits to compare with the person, by voice
-reachme grant contact.json --routes routes.json --name Ada --circle family-friends --key age1...
-reachme link contact.json --routes routes.json --key age1... --via telegram
-reachme revoke contact.json --routes routes.json --name Ada
+reachme grant contact.yaml --routes routes.json --name Ada --circle family-friends --key age1...
+reachme link contact.yaml --routes routes.json --key age1... --via telegram
+reachme revoke contact.yaml --routes routes.json --name Ada
 ```
 
 To answer Telegram requests automatically, tie a person to an account with `grant --account telegram:12345`, then:
 
 ```bash
 tg.py --json inbox > inbox.json
-reachme respond contact.json --routes routes.json --via telegram --inbox inbox.json --state state.json \
+reachme respond contact.yaml --routes routes.json --via telegram --inbox inbox.json --state state.json \
   --send tg.py send {to} --stdin --reply-to {message_id}
 ```
 
@@ -51,7 +51,7 @@ property. It reads `~/.config/reachme/config.toml`; when that is missing, the co
 
 ## How a reader opens a field
 
-`web/unlock.html` and `web/unlock.js` go next to `contact.json` on your site.
+`web/unlock.html` and `web/unlock.js` go next to `contact.yaml` on your site.
 
 - **Passkey**: the reader creates a passkey on the page and sends you the public key that it shows. After
   `reachme grant`, and once the new file is published, one tap opens their fields.

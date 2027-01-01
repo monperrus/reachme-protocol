@@ -1,0 +1,47 @@
+reachme:protocol: https://monperrus.github.io/reachme-protocol/
+"@type": Card
+version: "1.0"
+uid: urn:uuid:6f0c9a52-6f2b-4b60-9a0e-0d5f6f1f2a11
+name: {"@type": Name, full: Ada Example}
+
+reachme:page: https://example.org/contact
+reachme:unlockPage: https://example.org/unlock.html
+reachme:agentPolicy: AI agents may email me if they say they are an agent and for whom they act.
+
+emails:
+  main:
+    "@type": EmailAddress
+    address: ada@example.org
+    label: Email
+    reachme:rank: 1
+    reachme:useFor: Everything, and the default for anyone new
+
+onlineServices:
+  signal:
+    "@type": OnlineService
+    service: Signal
+    user: to be sealed  # reachme seal replaces this
+    reachme:rank: 2
+    reachme:useFor: Private or sensitive topics
+  linkedin:
+    "@type": OnlineService
+    service: LinkedIn
+    uri: https://www.linkedin.com/in/example
+    reachme:avoid: true
+
+phones:
+  mobile:
+    "@type": Phone
+    number: to be sealed
+    label: Mobile
+    features: {mobile: true, text: true, voice: true}
+    reachme:rank: 3
+    reachme:useFor: Short and time-critical
+
+addresses:
+  work:
+    "@type": Address
+    full: 1 Example Street, 12345 Example City
+    label: Postal mail
+    reachme:rank: 4
+    reachme:useFor: Official documents

@@ -23,10 +23,10 @@ def test_example_of_the_page_is_valid(world: World) -> None:
 def test_every_property_is_explained() -> None:
     terms = " ".join(re.findall(r"<dt>(.*?)</dt>", PAGE))
     channel, sealed = (SCHEMA["$defs"][k]["properties"] for k in ("channel", "sealed"))
-    names = [k for k in SCHEMA["properties"] if k.startswith("monperrus.net:")]
-    assert [n for n in (*names, *channel, *sealed) if n not in terms] == []
+    ours = [k for k in (*SCHEMA["properties"], *channel) if k.startswith("reachme:")]
+    assert [n for n in (*ours, *sealed) if n not in terms] == []
 
 
 def test_page_shows_its_own_address_at_the_top() -> None:
-    url = SCHEMA["properties"]["monperrus.net:protocol"]["const"]
+    url = SCHEMA["properties"]["reachme:protocol"]["const"]
     assert url in re.sub(r"<[^>]+>", "", PAGE.partition("<h2>")[0])

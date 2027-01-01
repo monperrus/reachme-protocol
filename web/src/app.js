@@ -1,7 +1,8 @@
 // The unlock page. Everything from the card is put in the page as text, never as HTML.
+import { parse } from "yaml";
 import * as core from "./core.js";
 
-const P = "monperrus.net:";
+const P = "reachme:";
 const PRF_SALT = new TextEncoder().encode("reachme-protocol/prf/v1");
 const $ = (id) => document.getElementById(id);
 let card;
@@ -158,9 +159,9 @@ function button(id, run) {
 }
 
 async function start() {
-  const response = await fetch("contact.json", { cache: "no-cache" });
-  if (!response.ok) return say(`contact.json cannot be read (${response.status}).`);
-  card = await response.json();
+  const response = await fetch("contact.yaml", { cache: "no-cache" });
+  if (!response.ok) return say(`contact.yaml cannot be read (${response.status}).`);
+  card = parse(await response.text());
   document.title = `How to reach ${card.name?.full ?? "me"}`;
   $("title").textContent = document.title;
   const url = card[P + "protocol"];

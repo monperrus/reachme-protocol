@@ -10,12 +10,12 @@ import { join } from "node:path";
 import { makeWorld, NUMBER, USERNAME } from "./world.js";
 
 const w = await makeWorld();
-const types = { "unlock.html": "text/html", "unlock.js": "text/javascript", "contact.json": "application/json" };
+const types = { "unlock.html": "text/html", "unlock.js": "text/javascript", "contact.yaml": "application/yaml" };
 const page = "http://localhost/unlock.html";
 function answer(url) {
   const name = new URL(url).pathname.slice(1);
   if (!Object.hasOwn(types, name)) return { responseCode: 404 };
-  const file = name === "contact.json" ? w.file : new URL(`../${name}`, import.meta.url);
+  const file = name === "contact.yaml" ? w.file : new URL(`../${name}`, import.meta.url);
   return { responseCode: 200, responseHeaders: [{ name: "content-type", value: types[name] }],
     body: readFileSync(file).toString("base64") };
 }

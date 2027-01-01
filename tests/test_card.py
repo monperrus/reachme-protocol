@@ -7,9 +7,9 @@ from typing import Any
 
 import pytest
 
-from .conftest import World
+from .conftest import ROOT, World
 
-P = "monperrus.net:"
+P = "reachme:"
 
 
 def test_example_with_owner_key_is_valid_and_silent(world: World) -> None:
@@ -61,9 +61,9 @@ def test_value_left_readable_next_to_its_sealed_copy_is_refused(sealed: World) -
     assert "readable" in sealed.run("check", str(sealed.card), code=1)
 
 
-def test_invalid_json_is_an_error_not_a_crash(world: World) -> None:
+def test_invalid_yaml_is_an_error_not_a_crash(world: World) -> None:
     world.card.write_text("{")
-    assert "JSON" in world.run("check", str(world.card), code=1)
+    assert "YAML" in world.run("check", str(world.card), code=1)
 
 
 def test_show_orders_channels_and_puts_avoided_ones_last(sealed: World) -> None:
@@ -88,3 +88,26 @@ def test_show_other_formats(sealed: World) -> None:
 def test_markdown_escapes_html(world: World) -> None:
     world.edit(lambda c: c["emails"]["main"].update(label="<script>"))
     assert "<script>" not in world.run("show", str(world.card), "--format", "markdown")
+
+
+def test_number_without_quotes_is_refused_with_its_place(world: World) -> None:
+    text = (ROOT / "examples/contact.yaml").read_text()
+    world.card.write_text(text.replace("number: to be sealed", "number: +46700000042"))
+    assert "phones/mobile/number" in world.run("check", str(world.card), code=1)
+
+
+def test_doubled_key_is_refused(world: World) -> None:
+    world.card.write_text(world.card.read_text() + "version: '1.0'\n")
+    assert "version" in world.run("check", str(world.card), code=1)
+
+
+def test_sealing_keeps_comments_and_every_other_line(world: World) -> None:
+    source = (ROOT / "examples/contact.yaml").read_text()
+    card = source.replace("name:", f"reachme:ownerKey: {world.pub('owner')}\nname:  # me\n ", 1)
+    card = card.replace("name:  # me\n ", "name:", 1) + "# the end\n"
+    world.card.write_text(card)
+    world.seal("phones/mobile/number", "+46700000042", "family-friends")
+    after = world.card.read_text().splitlines()
+    lost = [line for line in card.splitlines() if line not in after]
+    assert lost == ["    number: to be sealed"]
+    assert "        -----BEGIN AGE ENCRYPTED FILE-----" in "\n".join(after)

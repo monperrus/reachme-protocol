@@ -13,7 +13,7 @@ import pytest
 from .conftest import NUMBER, USERNAME, World
 
 PHONE, SIGNAL = "phones/mobile/number", "onlineServices/signal/user"
-S = "monperrus.net:sealed"
+S = "reachme:sealed"
 
 
 def opened(w: World, who: str) -> dict[str, str]:
@@ -37,7 +37,7 @@ def test_nothing_private_is_readable_and_the_rest_stays_readable(sealed: World) 
     everything = sealed.card.read_text() + sealed.routes.read_text() + sealed.outputs
     assert NUMBER not in everything and USERNAME not in everything
     assert "AGE-SECRET-KEY" not in everything
-    assert sealed.read()["phones"]["mobile"]["monperrus.net:useFor"] == "Short and time-critical"
+    assert sealed.read()["phones"]["mobile"]["reachme:useFor"] == "Short and time-critical"
 
 
 @pytest.mark.skipif(not shutil.which("age"), reason="needs the stock age command")

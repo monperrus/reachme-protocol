@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
+import { stringify } from "yaml";
 import { IDBFactory } from "fake-indexeddb";
 import { makeWorld, NUMBER, USERNAME } from "./world.js";
 
@@ -26,7 +27,7 @@ async function openPage(w, { hash = "", credentials = {}, change = (c) => c } = 
   for (const name of ["document", "location", "history"]) set(name, window[name]);
   set("addEventListener", window.addEventListener.bind(window));
   set("navigator", { credentials });
-  set("fetch", async () => ({ ok: true, json: async () => change(w.read()) }));
+  set("fetch", async () => ({ ok: true, text: async () => stringify(change(w.read())) }));
   (0, eval)(at("unlock.js"));
   const $ = (id) => window.document.getElementById(id);
   const until = async (ready) => {

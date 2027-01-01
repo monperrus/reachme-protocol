@@ -2,16 +2,16 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "reachme-protocol: a JSContact card (RFC 9553) plus preferences and encrypted fields",
   "type": "object",
-  "required": ["monperrus.net:protocol", "@type", "version", "uid"],
+  "required": ["reachme:protocol", "@type", "version", "uid"],
   "properties": {
-    "monperrus.net:protocol": {"const": "https://monperrus.github.io/reachme-protocol/"},
+    "reachme:protocol": {"const": "https://monperrus.github.io/reachme-protocol/"},
     "@type": {"const": "Card"},
     "version": {"const": "1.0"},
     "uid": {"type": "string", "minLength": 1},
-    "monperrus.net:page": {"$ref": "#/$defs/url"},
-    "monperrus.net:unlockPage": {"$ref": "#/$defs/url"},
-    "monperrus.net:ownerKey": {"$ref": "#/$defs/publicKey"},
-    "monperrus.net:agentPolicy": {"type": "string", "minLength": 1},
+    "reachme:page": {"$ref": "#/$defs/url"},
+    "reachme:unlockPage": {"$ref": "#/$defs/url"},
+    "reachme:ownerKey": {"$ref": "#/$defs/publicKey"},
+    "reachme:agentPolicy": {"type": "string", "minLength": 1},
     "emails": {"type": "object", "additionalProperties": {
       "allOf": [{"$ref": "#/$defs/channel"}, {"required": ["address"]}]}},
     "phones": {"type": "object", "additionalProperties": {
@@ -21,7 +21,7 @@
                 {"anyOf": [{"required": ["uri"]}, {"required": ["user"]}]}]}},
     "addresses": {"type": "object", "additionalProperties": {"$ref": "#/$defs/channel"}}
   },
-  "patternProperties": {"^(?!monperrus\\.net:)": {}},
+  "patternProperties": {"^(?!reachme:)": {}},
   "additionalProperties": false,
   "$defs": {
     "url": {"type": "string", "pattern": "^https://"},
@@ -29,16 +29,19 @@
     "channel": {
       "type": "object",
       "properties": {
-        "monperrus.net:rank": {"type": "integer", "minimum": 1},
-        "monperrus.net:useFor": {"type": "string", "minLength": 1},
-        "monperrus.net:avoidFor": {"type": "string", "minLength": 1},
-        "monperrus.net:avoid": {"type": "boolean"},
-        "monperrus.net:replyWithin": {"type": "string", "pattern": "^P[0-9TDHMW]+$"},
-        "monperrus.net:sealed": {
+        "address": {"type": "string"}, "number": {"type": "string"}, "uri": {"type": "string"},
+        "user": {"type": "string"}, "full": {"type": "string"},
+        "label": {"type": "string"}, "service": {"type": "string"},
+        "reachme:rank": {"type": "integer", "minimum": 1},
+        "reachme:useFor": {"type": "string", "minLength": 1},
+        "reachme:avoidFor": {"type": "string", "minLength": 1},
+        "reachme:avoid": {"type": "boolean"},
+        "reachme:replyWithin": {"type": "string", "pattern": "^P[0-9TDHMW]+$"},
+        "reachme:sealed": {
           "type": "object", "minProperties": 1,
           "additionalProperties": {"$ref": "#/$defs/sealed"}}
       },
-      "patternProperties": {"^(?!monperrus\\.net:)": {}},
+      "patternProperties": {"^(?!reachme:)": {}},
       "additionalProperties": false
     },
     "sealed": {

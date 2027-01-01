@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { parse, stringify } from "yaml";
 import { generateX25519Identity, identityToRecipient } from "age-encryption";
 
 export const NUMBER = "+46700000042";
@@ -12,13 +13,13 @@ const REACHME = process.env.REACHME ?? (existsSync(venv) ? venv : "reachme");
 
 export async function makeWorld() {
   const dir = mkdtempSync(join(tmpdir(), "reachme-"));
-  const file = join(dir, "contact.json");
+  const file = join(dir, "contact.yaml");
   const routes = join(dir, "routes.json");
   const owner = await generateX25519Identity();
-  copyFileSync(new URL("../../examples/contact.json", import.meta.url), file);
-  const card = JSON.parse(readFileSync(file, "utf8"));
-  card["monperrus.net:ownerKey"] = await identityToRecipient(owner);
-  writeFileSync(file, JSON.stringify(card));
+  copyFileSync(new URL("../../examples/contact.yaml", import.meta.url), file);
+  const card = parse(readFileSync(file, "utf8"));
+  card["reachme:ownerKey"] = await identityToRecipient(owner);
+  writeFileSync(file, stringify(card));
   const run = (args, input = owner) => execFileSync(REACHME, args, { input, encoding: "utf8" }).trim();
   const seal = (path, value, circle) => run(["seal", file, path, "--circle", circle, "--unlock", "passkey",
     "--unlock", "telegram", "--hint", "Ask me in our chat", "--routes", routes], value);
@@ -26,7 +27,7 @@ export async function makeWorld() {
   seal("onlineServices/signal/user", USERNAME, "colleagues");
   return {
     dir, file, run,
-    read: () => JSON.parse(readFileSync(file, "utf8")),
+    read: () => parse(readFileSync(file, "utf8")),
     grant: (name, key, circle = "family-friends") => run(["grant", file, "--routes", routes, "--name", name,
       "--circle", circle, "--key", key, "--another-key", "--identity", "-"]),
     link: (key) => run(["link", file, "--routes", routes, "--key", key, "--via", "telegram", "--identity", "-"]),

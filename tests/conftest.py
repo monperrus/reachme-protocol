@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 from pyrage import x25519
+from ruamel.yaml import YAML
 
 from reachme._cli import main
 
@@ -22,18 +23,18 @@ class World:
     """One directory with a card, a route list and everybody's keys."""
 
     def __init__(self, tmp: Path, capsys: pytest.CaptureFixture[str], mp: pytest.MonkeyPatch):
-        self.card, self.routes = tmp / "contact.json", tmp / "routes.json"
+        self.card, self.routes = tmp / "contact.yaml", tmp / "routes.json"
         self.capsys, self.mp, self.outputs = capsys, mp, ""
         names = ("owner", "friend", "colleague", "stranger")
         self.ids = {name: x25519.Identity.generate() for name in names}
-        shutil.copy(ROOT / "examples/contact.json", self.card)
-        self.edit(lambda c: c.update({"monperrus.net:ownerKey": self.pub("owner")}))
+        shutil.copy(ROOT / "examples/contact.yaml", self.card)
+        self.edit(lambda c: c.update({"reachme:ownerKey": self.pub("owner")}))
 
     def pub(self, who: str) -> str:
         return str(self.ids[who].to_public())
 
     def read(self) -> dict[str, Any]:
-        data: dict[str, Any] = json.loads(self.card.read_text())
+        data: dict[str, Any] = YAML(typ="safe", pure=True).load(self.card.read_text())
         return data
 
     def edit(self, change: Any) -> None:

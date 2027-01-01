@@ -21,7 +21,7 @@ a { color: #0b57a4; }
 <body>
 <h1>reachme protocol</h1>
 <p class="url">https://monperrus.github.io/reachme-protocol/</p>
-<p>You probably came here from a file named <code>contact.json</code>. It says how to reach a person: which channels, in
+<p>You probably came here from a file named <code>contact.yaml</code>. It says how to reach a person: which channels, in
 which order, and for what. People and AI agents can both read it. Some values in it may be encrypted, for the people
 that its owner chose.</p>
 
@@ -35,58 +35,61 @@ Never try to get around an encrypted value.</li>
 </ul>
 
 <h2>You want such a file</h2>
-<p>Put this at <code>contact.json</code> on your site, with your own details, and link to it from your contact page.</p>
-<pre id="example">{
-  "monperrus.net:protocol": "https://monperrus.github.io/reachme-protocol/",
-  "@type": "Card",
-  "version": "1.0",
-  "uid": "https://example.org/ada",
-  "name": {"@type": "Name", "full": "Ada Example"},
-  "monperrus.net:agentPolicy": "AI agents may email me if they say for whom they act.",
-  "emails": {
-    "work": {
-      "@type": "EmailAddress",
-      "address": "ada@example.org",
-      "monperrus.net:rank": 1,
-      "monperrus.net:useFor": "Everything"
-    }
-  },
-  "onlineServices": {
-    "linkedin": {
-      "@type": "OnlineService",
-      "service": "LinkedIn",
-      "uri": "https://www.linkedin.com/in/example",
-      "monperrus.net:avoid": true
-    }
-  }
-}</pre>
+<p>Put this at <code>contact.yaml</code> on your site, with your own details, and link to it from your contact page.</p>
+<pre id="example">reachme:protocol: https://monperrus.github.io/reachme-protocol/
+"@type": Card
+version: "1.0"
+uid: https://example.org/ada
+name: {"@type": Name, full: Ada Example}
+reachme:agentPolicy: AI agents may email me if they say for whom they act.
+
+emails:
+  work:
+    "@type": EmailAddress
+    address: ada@example.org
+    reachme:rank: 1
+    reachme:useFor: Everything
+
+phones:
+  office:
+    "@type": Phone
+    number: "+1 555 0100"   # keep the quotes: this is a text, not a number
+    reachme:rank: 2
+
+onlineServices:
+  linkedin:
+    "@type": OnlineService
+    service: LinkedIn
+    uri: https://www.linkedin.com/in/example
+    reachme:avoid: true</pre>
 <p>The <a href="https://github.com/monperrus/reachme-protocol"><code>reachme</code> command</a> checks the file, prints it
 for people, and encrypts values.</p>
 
 <h2>The format</h2>
-<p>The file is a <a href="https://www.rfc-editor.org/rfc/rfc9553">JSContact card (RFC 9553)</a>, so any JSContact reader
+<p>The file is YAML 1.2, so that it is easy to edit by hand and can hold comments. Its content is a
+<a href="https://www.rfc-editor.org/rfc/rfc9553">JSContact card (RFC 9553)</a>: converted to JSON, any JSContact reader
 understands its standard part. The channels are the entries of <code>emails</code>, <code>phones</code>,
-<code>onlineServices</code> and <code>addresses</code>. The protocol adds these properties. Keep the prefix
-<code>monperrus.net:</code> as it is: it names the protocol, not you.</p>
+<code>onlineServices</code> and <code>addresses</code>. The properties that start with <code>reachme:</code> are the
+additions of this protocol.</p>
 <h3>On the card</h3>
 <dl>
-<dt>monperrus.net:protocol</dt><dd>Required, and the first key: the address of this page.</dd>
-<dt>monperrus.net:agentPolicy</dt><dd>What AI agents may do, in plain words.</dd>
-<dt>monperrus.net:page</dt><dd>Your contact page, for people.</dd>
-<dt>monperrus.net:unlockPage</dt><dd>The page that opens encrypted values.</dd>
-<dt>monperrus.net:ownerKey</dt><dd>Your public <a href="https://age-encryption.org">age</a> key, needed to encrypt values.</dd>
+<dt>reachme:protocol</dt><dd>Required, and the first key: the address of this page.</dd>
+<dt>reachme:agentPolicy</dt><dd>What AI agents may do, in plain words.</dd>
+<dt>reachme:page</dt><dd>Your contact page, for people.</dd>
+<dt>reachme:unlockPage</dt><dd>The page that opens encrypted values.</dd>
+<dt>reachme:ownerKey</dt><dd>Your public <a href="https://age-encryption.org">age</a> key, needed to encrypt values.</dd>
 </dl>
 <h3>On a channel, all optional</h3>
 <dl>
-<dt>monperrus.net:rank</dt><dd>1 is the preferred channel. Each rank is used once in the card.</dd>
-<dt>monperrus.net:useFor, monperrus.net:avoidFor</dt><dd>What the channel is for, and not for, in plain words.</dd>
-<dt>monperrus.net:avoid</dt><dd><code>true</code>: please do not use this channel.</dd>
-<dt>monperrus.net:replyWithin</dt><dd>A promise, as an ISO 8601 duration such as <code>P3D</code>.</dd>
-<dt>monperrus.net:sealed</dt><dd>The encrypted values of this channel, by property name.</dd>
+<dt>reachme:rank</dt><dd>1 is the preferred channel. Each rank is used once in the card.</dd>
+<dt>reachme:useFor, reachme:avoidFor</dt><dd>What the channel is for, and not for, in plain words.</dd>
+<dt>reachme:avoid</dt><dd><code>true</code>: please do not use this channel.</dd>
+<dt>reachme:replyWithin</dt><dd>A promise, as an ISO 8601 duration such as <code>P3D</code>.</dd>
+<dt>reachme:sealed</dt><dd>The encrypted values of this channel, by property name.</dd>
 </dl>
 <h3>An encrypted value</h3>
 <p>The property itself keeps a text that starts with <code>encrypted:</code>. Its entry in
-<code>monperrus.net:sealed</code> holds:</p>
+<code>reachme:sealed</code> holds:</p>
 <dl>
 <dt>hint</dt><dd>How to get access, for people.</dd>
 <dt>circles</dt><dd>Who it is for, such as <code>family-friends</code>.</dd>

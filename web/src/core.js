@@ -2,7 +2,7 @@
 import { Decrypter, armor, identityToRecipient } from "age-encryption";
 import { bech32 } from "@scure/base";
 
-export const SEALED = "monperrus.net:sealed";
+export const SEALED = "reachme:sealed";
 export const GROUPS = ["emails", "onlineServices", "phones", "addresses"];
 const PRF_INFO = new TextEncoder().encode("reachme-protocol/x25519/v1");
 

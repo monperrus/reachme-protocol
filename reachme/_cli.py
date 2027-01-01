@@ -16,7 +16,7 @@ import pyrage
 from pyrage import x25519
 
 from . import _exchange, _google, _render, _respond, _seal
-from ._card import Problem, load, load_card, save
+from ._card import Problem, load, load_card, save, save_card
 
 ADDRESS_BOOKS = {"google": _google, "exchange": _exchange}
 SERVICE, ACCOUNT = "reachme", "owner-identity"
@@ -107,7 +107,7 @@ def _do_seal(a: argparse.Namespace) -> None:
     card = load_card(a.card)
     box = {"hint": a.hint, "circles": a.circle, "unlock": a.unlock}
     _seal.seal(card, a.path, sys.stdin.read().strip(), box, _routes(a.routes))
-    save(a.card, card)
+    save_card(a.card, card)
 
 
 def _unseal(a: argparse.Namespace) -> None:
@@ -128,7 +128,7 @@ def _grant(a: argparse.Namespace) -> None:
         routes.append({**new, "verified": date.today().isoformat()})
     _seal.reseal(card, routes, _identity(a.identity), new_keys=False)
     _save_routes(a.routes, routes)
-    save(a.card, card)
+    save_card(a.card, card)
 
 
 def _revoke(a: argparse.Namespace) -> None:
@@ -138,7 +138,7 @@ def _revoke(a: argparse.Namespace) -> None:
         raise Problem(f"{a.name}: not in {a.routes}")
     _seal.reseal(card, left, _identity(a.identity), new_keys=True)
     _save_routes(a.routes, left)
-    save(a.card, card)
+    save_card(a.card, card)
 
 
 def _link(a: argparse.Namespace) -> None:
@@ -185,7 +185,7 @@ def _parser() -> argparse.ArgumentParser:
         p = sub.add_parser(name, help=about, description=about)
         p.set_defaults(run=run)
         if card:
-            p.add_argument("card", type=Path, metavar="CARD", help="the contact.json file")
+            p.add_argument("card", type=Path, metavar="CARD", help="the contact.yaml file")
         return p
 
     def routes(p: argparse.ArgumentParser) -> None:

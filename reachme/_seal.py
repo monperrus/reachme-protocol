@@ -19,7 +19,17 @@ from typing import Any
 import pyrage
 from pyrage import x25519
 
-from ._card import PLACEHOLDER, SEALED, Json, P, Problem, entry_at, is_public_key, sealed_fields
+from ._card import (
+    PLACEHOLDER,
+    SEALED,
+    Json,
+    P,
+    Problem,
+    block,
+    entry_at,
+    is_public_key,
+    sealed_fields,
+)
 
 Routes = list[dict[str, Any]]
 
@@ -42,7 +52,7 @@ def _open(armored: str, identity: x25519.Identity) -> str | None:
 
 
 def _armor(text: str, recipients: list[x25519.Recipient]) -> str:
-    return bytes(pyrage.encrypt(text.encode(), recipients, armored=True)).decode()
+    return block(bytes(pyrage.encrypt(text.encode(), recipients, armored=True)).decode())
 
 
 def _members(routes: Routes, circles: list[str]) -> list[str]:
@@ -64,8 +74,9 @@ def seal(card: Json, path: str, value: str, box: Json, routes: Routes) -> None:
     if P + "ownerKey" not in card:
         raise Problem(f"the card has no {P}ownerKey: run `reachme init-key` and add what it prints")
     entry, field = entry_at(card, path)
-    jq = f'.{path.split("/")[0]}["{path.split("/")[1]}"]["{SEALED}"]["{field}"].age'
-    box = {**box, "decrypt": f"jq -r '{jq}' contact.json | age --decrypt --identity KEY.txt"}
+    group, key = path.split("/")[:2]
+    where = f'.{group}["{key}"]["{SEALED}"]["{field}"].age'
+    box = {**box, "decrypt": f"yq -r '{where}' contact.yaml | age --decrypt --identity KEY.txt"}
     _fill(card, box, value, x25519.Identity.generate(), routes)
     where = card.get(P + "unlockPage") or card.get(P + "page") or card[P + "protocol"]
     entry[field] = f"{PLACEHOLDER}see {where}"

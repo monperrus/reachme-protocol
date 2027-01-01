@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import tempfile
@@ -12,8 +13,11 @@ from typing import Any
 
 import jsonschema
 from pyrage import RecipientError, x25519
+from ruamel.yaml import YAML
+from ruamel.yaml.error import YAMLError
+from ruamel.yaml.scalarstring import LiteralScalarString
 
-P = "monperrus.net:"
+P = "reachme:"
 SEALED = P + "sealed"
 GROUPS = ("emails", "onlineServices", "phones", "addresses")
 PLACEHOLDER = "encrypted: "
@@ -22,6 +26,30 @@ Json = dict[str, Any]
 
 class Problem(Exception):
     """An error the user can act on."""
+
+
+def _yaml() -> YAML:
+    """YAML 1.2 that keeps the comments, the order and the quotes of the file."""
+    yaml = YAML()
+    yaml.width = 10_000
+    yaml.preserve_quotes = True
+    yaml.indent(mapping=2, sequence=4, offset=2)
+    return yaml
+
+
+def _read_card(path: Path) -> Any:
+    try:
+        return _yaml().load(path.read_text(encoding="utf-8"))
+    except OSError as e:
+        raise Problem(f"{path}: {e.strerror}") from e
+    except (YAMLError, ValueError) as e:
+        raise Problem(f"{path}: invalid YAML: {e}") from e
+
+
+def block(text: str) -> str:
+    """A text of several lines, to be written as such."""
+    literal: str = LiteralScalarString(text)
+    return literal
 
 
 def load(path: Path) -> Any:
@@ -35,20 +63,30 @@ def load(path: Path) -> Any:
 
 def load_card(path: Path) -> Json:
     """The card, refused when it breaks a rule."""
-    card = load(path)
+    card = _read_card(path)
     if found := problems(card):
         raise Problem("\n".join(f"{path}: {p}" for p in found))
     assert isinstance(card, dict)
     return card
 
 
+def save_card(path: Path, card: Json) -> None:
+    out = io.StringIO()
+    _yaml().dump(card, out)
+    _replace(path, out.getvalue())
+
+
 def save(path: Path, data: Any) -> None:
+    _replace(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+
+
+def _replace(path: Path, text: str) -> None:
     """Replace the file in one step, so that a crash never leaves half a file."""
     mode = path.stat().st_mode & 0o777 if path.exists() else 0o600
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+            f.write(text)
         os.chmod(tmp, mode)
         os.replace(tmp, path)
     except BaseException:
