@@ -15,10 +15,10 @@ import keyring.errors
 import pyrage
 from pyrage import x25519
 
-from . import _google, _render, _respond, _seal
+from . import _exchange, _google, _render, _respond, _seal
 from ._card import Problem, load, load_card, save
 
-GOOGLE = Path("google")
+ADDRESS_BOOKS = {"google": _google, "exchange": _exchange}
 SERVICE, ACCOUNT = "reachme", "owner-identity"
 MEANS = ("passkey", "signal", "whatsapp", "telegram", "native-messages")
 
@@ -48,9 +48,10 @@ def _identity(source: str | None) -> x25519.Identity:
 
 
 def _routes(path: Path) -> _seal.Routes:
-    if path == GOOGLE:
+    if book := ADDRESS_BOOKS.get(str(path)):
         _keyring_bus()
-        return _google.load()
+        people: _seal.Routes = book.load()
+        return people
     found = load(path) if path.exists() else []
     need = ("name", "circle", "key")
     if not isinstance(found, list) or not all(
@@ -61,8 +62,8 @@ def _routes(path: Path) -> _seal.Routes:
 
 
 def _save_routes(path: Path, routes: _seal.Routes) -> None:
-    if path == GOOGLE:
-        _google.save(routes)
+    if book := ADDRESS_BOOKS.get(str(path)):
+        book.save(routes)
     else:
         save(path, routes)
 
@@ -193,7 +194,7 @@ def _parser() -> argparse.ArgumentParser:
             type=Path,
             required=True,
             metavar="FILE",
-            help="who may unlock fields: `google` for Google Contacts, or a private file",
+            help="who may unlock fields: `exchange`, `google`, or a private file",
         )
 
     def identity(p: argparse.ArgumentParser) -> None:

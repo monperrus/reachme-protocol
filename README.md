@@ -44,6 +44,10 @@ Google Contacts instead, in a custom field named `reachme` of each person. Acces
 reachme google-login < client_secret.json   # an OAuth client of type "Desktop app", with the People API enabled
 ```
 
+Google refuses this for an account with Advanced Protection. `--routes exchange` keeps the list in the address book of
+an Exchange server instead: a category such as `reachme: family-friends` shows on the contact, the keys are in a hidden
+property. It reads `~/.config/reachme/config.toml`; when that is missing, the command prints the lines that it needs.
+
 ## How a reader opens a field
 
 `web/unlock.html` and `web/unlock.js` go next to `contact.json` on your site.
