@@ -1,0 +1,55 @@
+# reachme-protocol
+
+One machine-readable file, `contact.json`, says how to reach you: which channels, in which order, for what.
+People and AI agents read it. Single fields in it, such as a mobile number, can be encrypted for the people
+you choose; everything else stays readable.
+
+The file is a [JSContact](https://www.rfc-editor.org/rfc/rfc9553) card with a few extra properties, which start
+with `monperrus.net:`. [`reachme/schema.json`](reachme/schema.json) defines them,
+[`examples/contact.json`](examples/contact.json) shows them.
+
+## Use
+
+```bash
+pip install -e '.[dev]'
+reachme init-key                     # once: your secret key goes to the keyring, the public one is printed
+                                     # put the public one in the card, as "monperrus.net:ownerKey"
+reachme check contact.json           # silent when valid
+reachme show contact.json            # also --format markdown, --format footer, --json
+
+# Encrypt one field. The value comes on standard input.
+reachme seal contact.json phones/mobile/number --circle family-friends \
+  --unlock passkey --unlock telegram --hint "Ask me in our chat" --routes routes.json
+
+reachme code age1...                 # the digits to compare with the person, by voice
+reachme grant contact.json --routes routes.json --name Ada --circle family-friends --key age1...
+reachme link contact.json --routes routes.json --key age1... --via telegram
+reachme revoke contact.json --routes routes.json --name Ada
+```
+
+`routes.json` lists who may unlock what. It is private: never publish it.
+
+## How a reader opens a field
+
+`web/unlock.html` and `web/unlock.js` go next to `contact.json` on your site.
+
+- **Passkey**: the reader creates a passkey on the page and sends you the public key that it shows. After
+  `reachme grant`, and once the new file is published, one tap opens their fields.
+- **Chat** (Signal, WhatsApp, Telegram, SMS): the page prepares a message with a public key. `reachme link` prints
+  the answer, a link that only the browser that asked can open. The chat company sees nothing it can decrypt.
+- **Command line**: any [age](https://age-encryption.org) key works: `age --decrypt` opens the field.
+
+## Limits
+
+- The file is public. Someone who could once open a field can keep its value; `revoke` only locks later versions.
+- Compare the code before `grant`. Without that, a chat company could put its own key in place of the reader's.
+- Whoever controls the site that serves the page could change the page and read what it decrypts.
+- The keys are X25519, not post-quantum: an old copy of the file could be opened by a future quantum computer.
+
+## Develop
+
+```bash
+pytest && ruff check . && mypy reachme tests
+npm ci --ignore-scripts && npm run build && npm test
+npm run test:chrome                  # real Chrome, with a virtual passkey
+```

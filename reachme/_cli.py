@@ -1,0 +1,224 @@
+"""The `reachme` command."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import keyring
+import keyring.errors
+import pyrage
+from pyrage import x25519
+
+from . import _render, _seal
+from ._card import Problem, load, load_card, save
+
+SERVICE, ACCOUNT = "reachme", "owner-identity"
+MEANS = ("passkey", "signal", "whatsapp", "telegram", "native-messages")
+
+
+def _keyring_bus() -> None:
+    """A cron job has no D-Bus address: give it the user's."""
+    run = f"/run/user/{os.getuid()}"
+    os.environ.setdefault("XDG_RUNTIME_DIR", run)
+    os.environ.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path={run}/bus")
+
+
+def _identity(source: str | None) -> x25519.Identity:
+    if source == "-":
+        secret: str | None = sys.stdin.read().strip()
+    else:
+        _keyring_bus()
+        try:
+            secret = keyring.get_password(SERVICE, ACCOUNT)
+        except keyring.errors.KeyringError as e:
+            raise Problem(f"the keyring cannot be read: {e}") from e
+    if not secret:
+        raise Problem("no secret key: run `reachme init-key`, or pipe one with `--identity -`")
+    try:
+        return x25519.Identity.from_str(secret)
+    except pyrage.IdentityError as e:
+        raise Problem("the secret key is not a valid age key") from e
+
+
+def _routes(path: Path) -> _seal.Routes:
+    found = load(path) if path.exists() else []
+    need = ("name", "circle", "key")
+    if not isinstance(found, list) or not all(
+        isinstance(r, dict) and all(isinstance(r.get(k), str) for k in need) for r in found
+    ):
+        raise Problem(f"{path}: expected a list of objects with name, circle and key")
+    return found
+
+
+def _print_fields(found: dict[str, str], as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(found, ensure_ascii=False))
+    else:
+        for path, value in found.items():
+            print(f"{path}: {value}")
+
+
+def _init_key(a: argparse.Namespace) -> None:
+    _keyring_bus()
+    try:
+        if keyring.get_password(SERVICE, ACCOUNT):
+            raise Problem("the keyring already holds an owner key; it is never overwritten")
+        identity = x25519.Identity.generate()
+        keyring.set_password(SERVICE, ACCOUNT, str(identity))
+    except keyring.errors.KeyringError as e:
+        raise Problem(f"the keyring cannot be used: {e}") from e
+    print(identity.to_public())
+
+
+def _check(a: argparse.Namespace) -> None:
+    load_card(a.card)
+
+
+def _show(a: argparse.Namespace) -> None:
+    card = load_card(a.card)
+    as_json = json.dumps(_render.rows(card), ensure_ascii=False) if a.json else None
+    print(as_json or _render.FORMATS[a.format](card))
+
+
+def _do_seal(a: argparse.Namespace) -> None:
+    card = load_card(a.card)
+    box = {"hint": a.hint, "circles": a.circle, "unlock": a.unlock}
+    _seal.seal(card, a.path, sys.stdin.read().strip(), box, _routes(a.routes))
+    save(a.card, card)
+
+
+def _unseal(a: argparse.Namespace) -> None:
+    _print_fields(_seal.unseal(load_card(a.card), _identity(a.identity)), a.json)
+
+
+def _grant(a: argparse.Namespace) -> None:
+    card, routes = load_card(a.card), _routes(a.routes)
+    _seal.recipient(a.key)
+    if not a.another_key and any(r["name"] == a.name and r["key"] != a.key for r in routes):
+        raise Problem(
+            f"{a.name} has another key: add --another-key for a second device, or revoke first"
+        )
+    new: dict[str, Any] = {"name": a.name, "circle": a.circle, "key": a.key}
+    if not any(all(r[k] == new[k] for k in new) for r in routes):
+        routes.append({**new, "verified": date.today().isoformat()})
+    _seal.reseal(card, routes, _identity(a.identity), new_keys=False)
+    save(a.routes, routes)
+    save(a.card, card)
+
+
+def _revoke(a: argparse.Namespace) -> None:
+    card, routes = load_card(a.card), _routes(a.routes)
+    left = [r for r in routes if r["name"] != a.name]
+    if left == routes:
+        raise Problem(f"{a.name}: not in {a.routes}")
+    _seal.reseal(card, left, _identity(a.identity), new_keys=True)
+    save(a.routes, left)
+    save(a.card, card)
+
+
+def _link(a: argparse.Namespace) -> None:
+    card, routes = load_card(a.card), _routes(a.routes)
+    print(_seal.make_link(card, routes, a.key, a.via, _identity(a.identity)))
+
+
+def _open_link(a: argparse.Namespace) -> None:
+    _print_fields(_seal.open_link(load_card(a.card), a.url, _identity(a.identity)), a.json)
+
+
+def _code(a: argparse.Namespace) -> None:
+    print(_seal.code(a.key))
+
+
+def _parser() -> argparse.ArgumentParser:
+    top = argparse.ArgumentParser(
+        prog="reachme",
+        description="Say how to reach you, in one "
+        "machine-readable file with single encrypted fields.",
+    )
+    sub = top.add_subparsers(dest="command", required=True, metavar="COMMAND")
+
+    def add(name: str, run: Any, about: str, *, card: bool = True) -> argparse.ArgumentParser:
+        p = sub.add_parser(name, help=about, description=about)
+        p.set_defaults(run=run)
+        if card:
+            p.add_argument("card", type=Path, metavar="CARD", help="the contact.json file")
+        return p
+
+    def routes(p: argparse.ArgumentParser) -> None:
+        p.add_argument(
+            "--routes",
+            type=Path,
+            required=True,
+            metavar="FILE",
+            help="the people who may unlock fields (private: never publish it)",
+        )
+
+    def identity(p: argparse.ArgumentParser) -> None:
+        p.add_argument(
+            "--identity",
+            choices=["-"],
+            help="read the secret age key on standard input (default: the keyring)",
+        )
+
+    add(
+        "init-key",
+        _init_key,
+        "create the owner's key in the keyring, print the public one",
+        card=False,
+    )
+    add("check", _check, "silent when the card is valid; exit 1 and say why when not")
+    p = add("show", _show, "print the readable version")
+    p.add_argument("--format", choices=list(_render.FORMATS), default="text")
+    p.add_argument("--json", action="store_true", help="the ordered channels, as JSON")
+    p = add("seal", _do_seal, "encrypt one field; the value comes on standard input")
+    p.add_argument("path", metavar="FIELD", help="e.g. phones/mobile/number")
+    p.add_argument("--circle", action="append", required=True)
+    p.add_argument("--unlock", action="append", required=True, choices=MEANS)
+    p.add_argument("--hint", required=True, help="tells people how to get access")
+    routes(p)
+    p = add("unseal", _unseal, "print the fields that a key opens")
+    identity(p)
+    p.add_argument("--json", action="store_true")
+    p = add("grant", _grant, "let a person open the fields of a circle, after comparing the code")
+    p.add_argument("--name", required=True)
+    p.add_argument("--circle", required=True)
+    p.add_argument("--key", required=True, help="their public key, age1...")
+    p.add_argument(
+        "--another-key", action="store_true", help="add a second device of a known person"
+    )
+    routes(p)
+    identity(p)
+    p = add("revoke", _revoke, "lock a person out of the next version; old copies stay readable")
+    p.add_argument("--name", required=True)
+    routes(p)
+    identity(p)
+    p = add("link", _link, "print the link that answers an `unlock` message")
+    p.add_argument("--key", required=True, help="the public key in the message")
+    p.add_argument("--via", required=True, choices=MEANS[1:], help="where the message came from")
+    routes(p)
+    identity(p)
+    p = add("open-link", _open_link, "print what a link opens, without a browser")
+    p.add_argument("url", metavar="URL")
+    identity(p)
+    p.add_argument("--json", action="store_true")
+    p = add(
+        "code", _code, "print the code to compare with the person, for a public key", card=False
+    )
+    p.add_argument("key", metavar="KEY")
+    return top
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        args.run(args)
+    except Problem as e:
+        print(f"reachme: {e}", file=sys.stderr)
+        return 1
+    return 0

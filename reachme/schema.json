@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "reachme-protocol: a JSContact card (RFC 9553) plus preferences and encrypted fields",
+  "type": "object",
+  "required": ["monperrus.net:protocol", "@type", "version", "uid"],
+  "properties": {
+    "monperrus.net:protocol": {"const": "https://monperrus.github.io/reachme-protocol/"},
+    "@type": {"const": "Card"},
+    "version": {"const": "1.0"},
+    "uid": {"type": "string", "minLength": 1},
+    "monperrus.net:page": {"$ref": "#/$defs/url"},
+    "monperrus.net:unlockPage": {"$ref": "#/$defs/url"},
+    "monperrus.net:ownerKey": {"$ref": "#/$defs/publicKey"},
+    "monperrus.net:agentPolicy": {"type": "string", "minLength": 1},
+    "emails": {"type": "object", "additionalProperties": {
+      "allOf": [{"$ref": "#/$defs/channel"}, {"required": ["address"]}]}},
+    "phones": {"type": "object", "additionalProperties": {
+      "allOf": [{"$ref": "#/$defs/channel"}, {"required": ["number"]}]}},
+    "onlineServices": {"type": "object", "additionalProperties": {
+      "allOf": [{"$ref": "#/$defs/channel"},
+                {"anyOf": [{"required": ["uri"]}, {"required": ["user"]}]}]}},
+    "addresses": {"type": "object", "additionalProperties": {"$ref": "#/$defs/channel"}}
+  },
+  "patternProperties": {"^(?!monperrus\\.net:)": {}},
+  "additionalProperties": false,
+  "$defs": {
+    "url": {"type": "string", "pattern": "^https://"},
+    "publicKey": {"type": "string", "pattern": "^age1[02-9ac-hj-np-z]{58}$"},
+    "channel": {
+      "type": "object",
+      "properties": {
+        "monperrus.net:rank": {"type": "integer", "minimum": 1},
+        "monperrus.net:useFor": {"type": "string", "minLength": 1},
+        "monperrus.net:avoidFor": {"type": "string", "minLength": 1},
+        "monperrus.net:avoid": {"type": "boolean"},
+        "monperrus.net:replyWithin": {"type": "string", "pattern": "^P[0-9TDHMW]+$"},
+        "monperrus.net:sealed": {
+          "type": "object", "minProperties": 1,
+          "additionalProperties": {"$ref": "#/$defs/sealed"}}
+      },
+      "patternProperties": {"^(?!monperrus\\.net:)": {}},
+      "additionalProperties": false
+    },
+    "sealed": {
+      "type": "object",
+      "required": ["hint", "circles", "unlock", "decrypt", "age", "key"],
+      "properties": {
+        "hint": {"type": "string", "minLength": 1},
+        "circles": {"type": "array", "minItems": 1, "uniqueItems": true,
+                    "items": {"type": "string", "minLength": 1}},
+        "unlock": {"type": "array", "minItems": 1, "uniqueItems": true,
+                   "items": {"enum": ["passkey", "signal", "whatsapp", "telegram",
+                                      "native-messages"]}},
+        "decrypt": {"type": "string", "minLength": 1},
+        "age": {"$ref": "#/$defs/armored"},
+        "key": {"$ref": "#/$defs/armored"}
+      },
+      "additionalProperties": false
+    },
+    "armored": {"type": "string", "pattern": "^-----BEGIN AGE ENCRYPTED FILE-----\n"}
+  }
+}

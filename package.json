@@ -1,0 +1,19 @@
+{
+  "name": "reachme-unlock-page",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild web/src/app.js --bundle --minify --format=iife --target=es2023 --legal-comments=eof --outfile=web/unlock.js",
+    "test": "node --test web/test/*.test.js",
+    "test:chrome": "node web/test/chrome.mjs"
+  },
+  "dependencies": {
+    "@scure/base": "2.5.1",
+    "age-encryption": "0.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "fake-indexeddb": "6.2.9",
+    "jsdom": "31.3.0"
+  }
+}

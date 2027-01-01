@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>How to reach me</title>
+<style>
+body { max-width: 700px; margin: 0 auto; padding: 16px; background: #282828; color: #66FF66; font: 16px/1.5 monospace; }
+a { color: #9be89b; overflow-wrap: anywhere; }
+li { margin-bottom: 1em; }
+button, .button { display: inline-block; margin: 4px 8px 4px 0; padding: 8px 14px; border: 1px solid #66FF66; border-radius: 4px; background: #1c1c1c; color: #66FF66; font: inherit; text-decoration: none; cursor: pointer; }
+.note { opacity: .8; }
+code { overflow-wrap: anywhere; }
+#status { min-height: 1.5em; font-weight: bold; }
+textarea { width: 100%; box-sizing: border-box; background: #1c1c1c; color: inherit; font: inherit; }
+</style>
+</head>
+<body>
+<h1 id="title">How to reach me</h1>
+<p id="protocol"></p>
+<p id="status" role="status"></p>
+<ol id="channels"></ol>
+<h2>Unlock the encrypted ones</h2>
+<p><button id="passkey">🔑 Use my passkey</button> <button id="new-passkey">First time: create a passkey</button>
+<button id="ask">💬 Ask in our chat</button></p>
+<div id="request" hidden>
+<p>Your public key: <code id="passkey-key"></code></p>
+<p>Your code: <strong id="passkey-code"></strong>. I will ask you to read it to me.</p>
+<p><a id="mail" class="button">📧 Send the request</a></p>
+</div>
+<div id="chat" hidden>
+<p>Send me this message in a chat that we already have: <code id="message"></code> <button id="copy">Copy</button></p>
+<p id="apps"></p>
+<p>Your code: <strong id="chat-code"></strong>. The first time, I will ask you to read it to me.</p>
+<p>I answer with a link that only this browser can open.</p>
+</div>
+<p><label for="pasted">Link opened in the wrong browser? Paste it here:</label>
+<textarea id="pasted" rows="2"></textarea><button id="open">Open</button></p>
+<noscript>This page needs JavaScript: the decryption happens in your browser.</noscript>
+<script src="unlock.js"></script>
+</body>
+</html>
