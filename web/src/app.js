@@ -43,6 +43,7 @@ function render(opened = {}) {
     }
     if (entry[P + "avoid"]) item.append(" 🚫 please avoid");
     if (entry[P + "useFor"]) item.append(el("div", entry[P + "useFor"], { class: "note" }));
+    if (entry[P + "avoidFor"]) item.append(el("div", `Not for: ${entry[P + "avoidFor"]}`, { class: "note" }));
     list.append(item);
   }
 }

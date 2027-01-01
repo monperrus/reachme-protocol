@@ -6,7 +6,8 @@ you choose; everything else stays readable.
 
 The file is a [JSContact](https://www.rfc-editor.org/rfc/rfc9553) card with a few extra properties, which start
 with `monperrus.net:`. [`reachme/schema.json`](reachme/schema.json) defines them,
-[`examples/contact.json`](examples/contact.json) shows them.
+[`examples/contact.json`](examples/contact.json) shows them. [`docs/index.html`](docs/index.html) explains the
+format to people; GitHub Pages serves it at <https://monperrus.github.io/reachme-protocol/> once the repository is public.
 
 ## Use
 

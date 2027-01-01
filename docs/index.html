@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>reachme protocol: say how to reach you</title>
+<meta name="description" content="A machine-readable file that says how to reach a person, for people and AI agents, with single encrypted fields.">
+<style>
+body { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; font: 17px/1.55 system-ui, sans-serif; color: #1d1f21; background: #fff; }
+h1 { line-height: 1.2; margin-bottom: 0; }
+h2 { margin-top: 2em; }
+.url { font: 1.05rem monospace; overflow-wrap: anywhere; }
+pre { padding: 12px 14px; overflow-x: auto; background: #f3f4f5; border-radius: 6px; font-size: 14px; line-height: 1.45; }
+code { font-size: .92em; }
+dt { font-family: monospace; margin-top: .8em; }
+dd { margin-left: 1.5em; }
+a { color: #0b57a4; }
+@media (prefers-color-scheme: dark) { body { background: #1b1d1f; color: #e4e6e8; } pre { background: #282b2e; } a { color: #8cc0ff; } }
+</style>
+</head>
+<body>
+<h1>reachme protocol</h1>
+<p class="url">https://monperrus.github.io/reachme-protocol/</p>
+<p>You probably came here from a file named <code>contact.json</code>. It says how to reach a person: which channels, in
+which order, and for what. People and AI agents can both read it. Some values in it may be encrypted, for the people
+that its owner chose.</p>
+
+<h2>You want to reach someone</h2>
+<ul>
+<li>Use the channel with the lowest <code>rank</code> that fits your purpose. Do not use one marked <code>avoid</code>.</li>
+<li>A value that starts with <code>encrypted:</code> is for a circle of people. It names a page that opens it, with a
+passkey or from a chat that you already have with the person.</li>
+<li><strong>AI agents</strong>: follow <code>agentPolicy</code> before you write. Without one, do not assume that you may.
+Never try to get around an encrypted value.</li>
+</ul>
+
+<h2>You want such a file</h2>
+<p>Put this at <code>contact.json</code> on your site, with your own details, and link to it from your contact page.</p>
+<pre id="example">{
+  "monperrus.net:protocol": "https://monperrus.github.io/reachme-protocol/",
+  "@type": "Card",
+  "version": "1.0",
+  "uid": "https://example.org/ada",
+  "name": {"@type": "Name", "full": "Ada Example"},
+  "monperrus.net:agentPolicy": "AI agents may email me if they say for whom they act.",
+  "emails": {
+    "work": {
+      "@type": "EmailAddress",
+      "address": "ada@example.org",
+      "monperrus.net:rank": 1,
+      "monperrus.net:useFor": "Everything"
+    }
+  },
+  "onlineServices": {
+    "linkedin": {
+      "@type": "OnlineService",
+      "service": "LinkedIn",
+      "uri": "https://www.linkedin.com/in/example",
+      "monperrus.net:avoid": true
+    }
+  }
+}</pre>
+<p>The <a href="https://github.com/monperrus/reachme-protocol"><code>reachme</code> command</a> checks the file, prints it
+for people, and encrypts values.</p>
+
+<h2>The format</h2>
+<p>The file is a <a href="https://www.rfc-editor.org/rfc/rfc9553">JSContact card (RFC 9553)</a>, so any JSContact reader
+understands its standard part. The channels are the entries of <code>emails</code>, <code>phones</code>,
+<code>onlineServices</code> and <code>addresses</code>. The protocol adds these properties. Keep the prefix
+<code>monperrus.net:</code> as it is: it names the protocol, not you.</p>
+<h3>On the card</h3>
+<dl>
+<dt>monperrus.net:protocol</dt><dd>Required, and the first key: the address of this page.</dd>
+<dt>monperrus.net:agentPolicy</dt><dd>What AI agents may do, in plain words.</dd>
+<dt>monperrus.net:page</dt><dd>Your contact page, for people.</dd>
+<dt>monperrus.net:unlockPage</dt><dd>The page that opens encrypted values.</dd>
+<dt>monperrus.net:ownerKey</dt><dd>Your public <a href="https://age-encryption.org">age</a> key, needed to encrypt values.</dd>
+</dl>
+<h3>On a channel, all optional</h3>
+<dl>
+<dt>monperrus.net:rank</dt><dd>1 is the preferred channel. Each rank is used once in the card.</dd>
+<dt>monperrus.net:useFor, monperrus.net:avoidFor</dt><dd>What the channel is for, and not for, in plain words.</dd>
+<dt>monperrus.net:avoid</dt><dd><code>true</code>: please do not use this channel.</dd>
+<dt>monperrus.net:replyWithin</dt><dd>A promise, as an ISO 8601 duration such as <code>P3D</code>.</dd>
+<dt>monperrus.net:sealed</dt><dd>The encrypted values of this channel, by property name.</dd>
+</dl>
+<h3>An encrypted value</h3>
+<p>The property itself keeps a text that starts with <code>encrypted:</code>. Its entry in
+<code>monperrus.net:sealed</code> holds:</p>
+<dl>
+<dt>hint</dt><dd>How to get access, for people.</dd>
+<dt>circles</dt><dd>Who it is for, such as <code>family-friends</code>.</dd>
+<dt>unlock</dt><dd>The possible ways: <code>passkey</code>, <code>signal</code>, <code>whatsapp</code>, <code>telegram</code>,
+<code>native-messages</code>.</dd>
+<dt>decrypt</dt><dd>A command that opens it, for someone who was given access.</dd>
+<dt>age</dt><dd>The value, as an armored age file.</dd>
+<dt>key</dt><dd>The secret key of this value, encrypted to the owner. A link made for one reader carries it.</dd>
+</dl>
+<p>The <a href="https://github.com/monperrus/reachme-protocol/blob/main/reachme/schema.json">JSON Schema</a> has the exact
+rules.</p>
+
+<h2>Before you encrypt something</h2>
+<ul>
+<li>The file is public, so copies of it last. A person you once gave access can keep the value.</li>
+<li>Compare the short code with the person before you give access: it proves that the key is theirs.</li>
+<li>Everybody sees that a channel exists, and for which circle. Only its value is hidden.</li>
+</ul>
+</body>
+</html>
