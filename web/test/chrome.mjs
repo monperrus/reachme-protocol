@@ -3,7 +3,8 @@
 // CHROME names another browser binary, CHROME_ARGS adds arguments.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeWorld, NUMBER, USERNAME } from "./world.js";
@@ -117,10 +118,11 @@ await check("chat: the link opens here, in no other browser", async () => {
   assert.ok(!(await other.text()).includes(NUMBER));
 });
 
+const gone = new Promise((done) => chrome.once("exit", done));
+await send("Browser.close");
+await gone;
 clearTimeout(timer);
-chrome.once("exit", () => {
-  rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
-  rmSync(w.dir, { recursive: true, force: true });
-  process.exit(failed ? 1 : 0);
-});
-chrome.kill();
+for (const dir of [profile, w.dir])
+  // Helper processes of Chrome may still write for a moment after it has exited.
+  await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
+process.exit(failed ? 1 : 0);
