@@ -15,9 +15,10 @@ import keyring.errors
 import pyrage
 from pyrage import x25519
 
-from . import _render, _respond, _seal
+from . import _google, _render, _respond, _seal
 from ._card import Problem, load, load_card, save
 
+GOOGLE = Path("google")
 SERVICE, ACCOUNT = "reachme", "owner-identity"
 MEANS = ("passkey", "signal", "whatsapp", "telegram", "native-messages")
 
@@ -47,6 +48,9 @@ def _identity(source: str | None) -> x25519.Identity:
 
 
 def _routes(path: Path) -> _seal.Routes:
+    if path == GOOGLE:
+        _keyring_bus()
+        return _google.load()
     found = load(path) if path.exists() else []
     need = ("name", "circle", "key")
     if not isinstance(found, list) or not all(
@@ -54,6 +58,18 @@ def _routes(path: Path) -> _seal.Routes:
     ):
         raise Problem(f"{path}: expected a list of objects with name, circle and key")
     return found
+
+
+def _save_routes(path: Path, routes: _seal.Routes) -> None:
+    if path == GOOGLE:
+        _google.save(routes)
+    else:
+        save(path, routes)
+
+
+def _google_login(a: argparse.Namespace) -> None:
+    _keyring_bus()
+    _google.login(sys.stdin.read())
 
 
 def _print_fields(found: dict[str, str], as_json: bool) -> None:
@@ -110,7 +126,7 @@ def _grant(a: argparse.Namespace) -> None:
     if not any(all(r.get(k) == new[k] for k in new) for r in routes):
         routes.append({**new, "verified": date.today().isoformat()})
     _seal.reseal(card, routes, _identity(a.identity), new_keys=False)
-    save(a.routes, routes)
+    _save_routes(a.routes, routes)
     save(a.card, card)
 
 
@@ -120,7 +136,7 @@ def _revoke(a: argparse.Namespace) -> None:
     if left == routes:
         raise Problem(f"{a.name}: not in {a.routes}")
     _seal.reseal(card, left, _identity(a.identity), new_keys=True)
-    save(a.routes, left)
+    _save_routes(a.routes, left)
     save(a.card, card)
 
 
@@ -177,7 +193,7 @@ def _parser() -> argparse.ArgumentParser:
             type=Path,
             required=True,
             metavar="FILE",
-            help="the people who may unlock fields (private: never publish it)",
+            help="who may unlock fields: `google` for Google Contacts, or a private file",
         )
 
     def identity(p: argparse.ArgumentParser) -> None:
@@ -191,6 +207,12 @@ def _parser() -> argparse.ArgumentParser:
         "init-key",
         _init_key,
         "create the owner's key in the keyring, print the public one",
+        card=False,
+    )
+    add(
+        "google-login",
+        _google_login,
+        "allow access to Google Contacts; the OAuth client's JSON comes on standard input",
         card=False,
     )
     add("check", _check, "silent when the card is valid; exit 1 and say why when not")

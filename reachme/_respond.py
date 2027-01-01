@@ -21,7 +21,10 @@ REQUEST = re.compile(r"\breachme unlock (age1[a-z0-9]+)\b")
 
 def request_key(message: Any) -> str | None:
     """The key in a private message that asks for a link, else None."""
-    if not isinstance(message, dict) or message.get("kind") != "dm" or message.get("out"):
+    if not isinstance(message, dict) or message.get("kind") != "dm":
+        return None
+    to_myself = message.get("peer_id") == message.get("from_id")
+    if message.get("out") and not to_myself:
         return None
     found = REQUEST.search(str(message.get("text", "")))
     return found[1] if found and is_public_key(found[1]) else None

@@ -69,7 +69,12 @@ def test_anyone_else_is_only_reported(ready: World, who: str, sender: int) -> No
 
 @pytest.mark.parametrize(
     "other",
-    [{"kind": "group"}, {"out": True}, {"text": "hello"}, {"text": "reachme unlock age1bad"}],
+    [
+        {"kind": "group"},
+        {"out": True, "from_id": 9},
+        {"text": "hello"},
+        {"text": "reachme unlock age1bad"},
+    ],
     ids=["group", "my own message", "ordinary message", "broken key"],
 )
 def test_other_messages_are_ignored_silently(ready: World, other: dict[str, Any]) -> None:
@@ -114,3 +119,7 @@ def test_person_without_a_telegram_field_does_not_block_the_others(ready: World)
     got = respond(ready, blocked, message(ready.pub("friend")))
     assert [r["to"] for r in got["replies"]] == [FRIEND]
     assert "no field" in got["pending"][0]["problem"]
+
+
+def test_chat_with_oneself_works_for_trying_it_out(ready: World) -> None:
+    assert respond(ready, message(ready.pub("friend"), out=True))["replies"]

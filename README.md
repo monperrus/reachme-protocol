@@ -37,7 +37,12 @@ reachme respond contact.json --routes routes.json --via telegram --inbox inbox.j
 
 Only a known account that sends its own known key gets a link. Other requests are printed, with the code to compare.
 
-`routes.json` lists who may unlock what. It is private: never publish it.
+`routes.json` lists who may unlock what. It is private: never publish it. `--routes google` keeps this list in your
+Google Contacts instead, in a custom field named `reachme` of each person. Access is given once:
+
+```bash
+reachme google-login < client_secret.json   # an OAuth client of type "Desktop app", with the People API enabled
+```
 
 ## How a reader opens a field
 
