@@ -24,6 +24,10 @@ from ._card import PLACEHOLDER, SEALED, Json, P, Problem, entry_at, is_public_ke
 Routes = list[dict[str, Any]]
 
 
+class NothingToOpen(Problem):
+    """The person is known, but no field of theirs allows this means."""
+
+
 def recipient(key: str) -> x25519.Recipient:
     if not is_public_key(key):
         raise Problem(f"not a valid age public key: {key[:80]}")
@@ -104,7 +108,7 @@ def make_link(card: Json, routes: Routes, key: str, via: str, owner: x25519.Iden
         if circles & set(box["circles"]) and via in box["unlock"]
     }
     if not keys:
-        raise Problem(f"no field of this person's circles can be unlocked through {via}")
+        raise NothingToOpen(f"no field of this person's circles can be unlocked through {via}")
     blob = pyrage.encrypt(json.dumps(keys).encode(), [recipient(key)])
     return f"{card[P + 'unlockPage']}#r={base64.urlsafe_b64encode(blob).decode().rstrip('=')}"
 

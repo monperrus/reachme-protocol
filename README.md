@@ -27,6 +27,16 @@ reachme link contact.json --routes routes.json --key age1... --via telegram
 reachme revoke contact.json --routes routes.json --name Ada
 ```
 
+To answer Telegram requests automatically, tie a person to an account with `grant --account telegram:12345`, then:
+
+```bash
+tg.py --json inbox > inbox.json
+reachme respond contact.json --routes routes.json --via telegram --inbox inbox.json --state state.json \
+  --send tg.py send {to} --stdin --reply-to {message_id}
+```
+
+Only a known account that sends its own known key gets a link. Other requests are printed, with the code to compare.
+
 `routes.json` lists who may unlock what. It is private: never publish it.
 
 ## How a reader opens a field

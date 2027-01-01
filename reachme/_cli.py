@@ -15,7 +15,7 @@ import keyring.errors
 import pyrage
 from pyrage import x25519
 
-from . import _render, _seal
+from . import _render, _respond, _seal
 from ._card import Problem, load, load_card, save
 
 SERVICE, ACCOUNT = "reachme", "owner-identity"
@@ -105,7 +105,9 @@ def _grant(a: argparse.Namespace) -> None:
             f"{a.name} has another key: add --another-key for a second device, or revoke first"
         )
     new: dict[str, Any] = {"name": a.name, "circle": a.circle, "key": a.key}
-    if not any(all(r[k] == new[k] for k in new) for r in routes):
+    if a.account:
+        new["account"] = a.account
+    if not any(all(r.get(k) == new[k] for k in new) for r in routes):
         routes.append({**new, "verified": date.today().isoformat()})
     _seal.reseal(card, routes, _identity(a.identity), new_keys=False)
     save(a.routes, routes)
@@ -129,6 +131,25 @@ def _link(a: argparse.Namespace) -> None:
 
 def _open_link(a: argparse.Namespace) -> None:
     _print_fields(_seal.open_link(load_card(a.card), a.url, _identity(a.identity)), a.json)
+
+
+def _do_respond(a: argparse.Namespace) -> None:
+    card, routes = load_card(a.card), _routes(a.routes)
+    messages, done = load(a.inbox), load(a.state) if a.state.exists() else []
+    if not isinstance(messages, list) or not isinstance(done, list):
+        raise Problem("the inbox and the state are both JSON lists")
+    asked = [m for m in messages if _respond.request_key(m) and _respond.name_of(m) not in done]
+    if not asked:
+        return
+    replies, pending = _respond.answers(card, routes, asked, a.via, _identity(a.identity))
+    for reply in replies if a.send else []:
+        _respond.send(a.send, reply)
+        done.append(f"{reply['to']}/{reply['message_id']}")
+        save(a.state, done)
+    shown = [] if a.send else replies
+    if shown or pending:
+        print(json.dumps({"replies": shown, "pending": pending}, ensure_ascii=False))
+    save(a.state, sorted({*done, *map(_respond.name_of, asked)}))
 
 
 def _code(a: argparse.Namespace) -> None:
@@ -192,6 +213,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--another-key", action="store_true", help="add a second device of a known person"
     )
+    p.add_argument("--account", help="the account they write from, e.g. telegram:12345")
     routes(p)
     identity(p)
     p = add("revoke", _revoke, "lock a person out of the next version; old copies stay readable")
@@ -203,6 +225,20 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--via", required=True, choices=MEANS[1:], help="where the message came from")
     routes(p)
     identity(p)
+    p = add(
+        "respond", _do_respond, "answer the `unlock` messages of known people, report the others"
+    )
+    p.add_argument("--via", required=True, choices=MEANS[1:])
+    p.add_argument("--inbox", type=Path, required=True, help="messages, as `tg.py --json inbox`")
+    p.add_argument("--state", type=Path, required=True, help="remembers what was handled")
+    routes(p)
+    identity(p)
+    p.add_argument(
+        "--send",
+        nargs=argparse.REMAINDER,
+        help="last: the command that sends a reply, with {to} and {message_id}; text on stdin "
+        "(default: print the replies)",
+    )
     p = add("open-link", _open_link, "print what a link opens, without a browser")
     p.add_argument("url", metavar="URL")
     identity(p)
